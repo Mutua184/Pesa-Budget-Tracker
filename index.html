@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pesa | Budget Tracker</title>
+<meta name="description" content="Track income and spending, see where your money goes and export your records.">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#16221d;--mute:#5d6e66;--line:#d9e3de;--g:#12805c;--r:#c8432f;--dark:#0e2a21}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+header{background:var(--dark);color:#fff;padding:26px 5vw 90px}
+header h1{font-size:1.5rem;letter-spacing:-.01em}
+header p{color:#a9c7bb}
+main{max-width:1000px;margin:-64px auto 40px;padding:0 20px;display:grid;gap:20px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.box{background:var(--card);border-radius:12px;padding:20px;border:1px solid var(--line)}
+.box small{color:var(--mute);display:block}
+.box strong{font-size:1.7rem;letter-spacing:-.02em}
+.pos{color:var(--g)}.neg{color:var(--r)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+h2{font-size:1.1rem;margin-bottom:14px}
+form{display:grid;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:3px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fff;color:var(--ink)}
+.go{background:var(--g);color:#fff;border:0;padding:12px;border-radius:8px;font-weight:700;cursor:pointer;font-size:15px}
+.err{color:var(--r);font-size:14px;min-height:20px}
+.chart{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.legend{list-style:none;padding:0;display:grid;gap:6px;font-size:14px;flex:1;min-width:140px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+.tools{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tools select{width:auto}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-size:13px}
+td.amt{font-weight:700;text-align:right}
+th:last-child,td:last-child{text-align:right}
+.del{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px}
+.del:hover{color:var(--r)}
+.wrap{overflow-x:auto}
+.empty{color:var(--mute);padding:20px 0;text-align:center}
+footer{text-align:center;color:var(--mute);padding:10px 20px 40px;font-size:14px}
+@media(max-width:760px){.sum,.two{grid-template-columns:1fr}.sum{grid-template-columns:1fr 1fr}.sum .box:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><h1>Pesa</h1><p>Know what comes in, what goes out and what is left.</p></header>
+<main>
+<div class="sum" aria-live="polite">
+<div class="box"><small>Balance</small><strong id="bal">KES 0</strong></div>
+<div class="box"><small>Income</small><strong class="pos" id="inc">KES 0</strong></div>
+<div class="box"><small>Spending</small><strong class="neg" id="exp">KES 0</strong></div>
+</div>
+
+<div class="two">
+<div class="box">
+<h2>Add a transaction</h2>
+<form id="f" novalidate>
+<div><label for="d">Description</label><input id="d" maxlength="40" placeholder="Groceries"></div>
+<div class="pair">
+<div><label for="a">Amount (KES)</label><input id="a" type="number" min="1" step="1" placeholder="1500"></div>
+<div><label for="t">Type</label><select id="t"><option value="exp">Spending</option><option value="inc">Income</option></select></div>
+</div>
+<div class="pair">
+<div><label for="c">Category</label><select id="c"><option>Food</option><option>Transport</option><option>Rent</option><option>Bills</option><option>Fun</option><option>Salary</option><option>Other</option></select></div>
+<div><label for="dt">Date</label><input id="dt" type="date"></div>
+</div>
+<div class="err" id="err" role="alert"></div>
+<button class="go">Add transaction</button>
+</form>
+</div>
+<div class="box">
+<h2>Where your money goes</h2>
+<div class="chart">
+<svg id="pie" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Spending by category"></svg>
+<ul class="legend" id="legend"></ul>
+</div>
+</div>
+</div>
+
+<div class="box">
+<h2>History</h2>
+<div class="tools">
+<select id="flt" aria-label="Filter history"><option value="all">All transactions</option><option value="inc">Income only</option><option value="exp">Spending only</option></select>
+<button class="ghost" id="csv">Export CSV</button>
+<button class="ghost" id="clr">Clear all</button>
+</div>
+<div class="wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th style="text-align:right">Amount</th><th><span class="sr" style="position:absolute;left:-9999px">Delete</span></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="empty" id="empty">No transactions yet. Add your first one above.</div>
+</div>
+</main>
+<footer>Created by Kelvin. &copy; <span id="y"></span> Pesa.</footer>
+
+<script>
+const $=i=>document.getElementById(i);
+const KEY='pesa-tx';
+const COL={Food:'#12805c',Transport:'#2f6fd0',Rent:'#8a4fc4',Bills:'#e0932b',Fun:'#d6457a',Salary:'#12805c',Other:'#6d7f78'};
+let tx=[];
+try{tx=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){tx=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){}};
+const kes=n=>'KES '+Math.round(n).toLocaleString();
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('dt').valueAsDate=new Date();
+function pie(){
+ const by={};
+ tx.filter(x=>x.t==='exp').forEach(x=>by[x.c]=(by[x.c]||0)+x.a);
+ const ents=Object.entries(by),sum=ents.reduce((s,e)=>s+e[1],0);
+ const svg=$('pie');
+ if(!sum){svg.innerHTML='<circle cx="80" cy="80" r="56" fill="none" stroke="#d9e3de" stroke-width="26"/>';$('legend').innerHTML='<li>No spending yet</li>';return}
+ const C=2*Math.PI*56;let off=0,out='';
+ ents.forEach(([k,v])=>{const len=v/sum*C;
+  out+=`<circle cx="80" cy="80" r="56" fill="none" stroke="${COL[k]||'#888'}" stroke-width="26" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;off+=len});
+ svg.innerHTML=out;
+ $('legend').innerHTML=ents.sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<li><i style="background:${COL[k]||'#888'}"></i>${k}: ${Math.round(v/sum*100)}%</li>`).join('');
+}
+function draw(){
+ const inc=tx.filter(x=>x.t==='inc').reduce((s,x)=>s+x.a,0),exp=tx.filter(x=>x.t==='exp').reduce((s,x)=>s+x.a,0);
+ $('inc').textContent=kes(inc);$('exp').textContent=kes(exp);
+ $('bal').textContent=kes(inc-exp);$('bal').className=inc-exp<0?'neg':'';
+ const f=$('flt').value;
+ const list=tx.filter(x=>f==='all'||x.t===f).sort((a,b)=>b.dt.localeCompare(a.dt));
+ $('rows').innerHTML=list.map(x=>`<tr><td>${x.dt}</td><td>${esc(x.d)}</td><td>${x.c}</td><td class="amt ${x.t==='inc'?'pos':'neg'}">${x.t==='inc'?'+':'-'}${kes(x.a)}</td><td><button class="del" data-id="${x.id}" aria-label="Delete ${esc(x.d)}">&times;</button></td></tr>`).join('');
+ $('empty').style.display=list.length?'none':'block';
+ pie();
+}
+$('f').onsubmit=e=>{
+ e.preventDefault();
+ const d=$('d').value.trim(),a=+$('a').value;
+ if(!d){$('err').textContent='Enter a description.';return}
+ if(!(a>0)){$('err').textContent='Enter an amount greater than zero.';return}
+ if(!$('dt').value){$('err').textContent='Choose a date.';return}
+ $('err').textContent='';
+ tx.push({id:Date.now(),d,a,t:$('t').value,c:$('c').value,dt:$('dt').value});
+ save();$('d').value='';$('a').value='';draw();$('d').focus();
+};
+$('rows').onclick=e=>{const b=e.target.closest('.del');if(!b)return;tx=tx.filter(x=>x.id!=b.dataset.id);save();draw()};
+$('flt').onchange=draw;
+$('clr').onclick=()=>{if(tx.length&&confirm('Delete all transactions?')){tx=[];save();draw()}};
+$('csv').onclick=()=>{
+ if(!tx.length)return;
+ const rows=[['Date','Description','Category','Type','Amount']].concat(tx.map(x=>[x.dt,'"'+x.d.replace(/"/g,'""')+'"',x.c,x.t==='inc'?'Income':'Spending',x.a]));
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+ a.download='pesa-transactions.csv';a.click();
+};
+$('y').textContent=new Date().getFullYear();
+draw();
+</script>
+</body>
+</html>
